@@ -1,0 +1,5 @@
+FROM ubuntu:22.04
+RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+    g++ make qt6-base-dev libpcap-dev libgl1 libxcb-cursor0 && \
+    apt-get clean
+RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libgl-dev && apt-get clean
