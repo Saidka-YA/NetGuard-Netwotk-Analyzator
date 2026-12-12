@@ -1,0 +1,50 @@
+{
+    "arp_probe_enabled": true,
+    "capture_message": "",
+    "config": {
+        "capture_seconds": 35,
+        "cidr": "192.168.77.1/32",
+        "effective_cidr": "192.168.77.1/32",
+        "icmp_requested": false,
+        "interface": "demo0",
+        "pcap_requested": false,
+        "ports": [
+            43557
+        ]
+    },
+    "created_at": "2026-12-17T15:10:04Z",
+    "devices": [
+        {
+            "active_tcp_reply": true,
+            "arp_probe_reply": false,
+            "arp_seen": false,
+            "cdp_seen": false,
+            "icmp_reply": false,
+            "ip": "192.168.77.1",
+            "lldp_seen": false,
+            "mac": "",
+            "name": "",
+            "observed_names": {
+            },
+            "observed_tcp_services": [
+            ],
+            "passive_arp_seen": false,
+            "ports": [
+                {
+                    "banner": "",
+                    "port": 43557,
+                    "state": "открыт"
+                }
+            ]
+        }
+    ],
+    "findings": [
+    ],
+    "neighbors": [
+    ],
+    "passive_enabled": true,
+    "scanned": 1,
+    "schema_version": 1,
+    "status": "Ожидание объявлений LLDP/CDP",
+    "total": 1
+}

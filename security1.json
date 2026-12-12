@@ -1,0 +1,197 @@
+{
+    "admin_checked": true,
+    "admin_time": "2026-12-17T15:14:10Z",
+    "guest_checked": true,
+    "guest_time": "2026-12-17T15:15:24Z",
+    "local_host": "samovar",
+    "local_time": "2026-12-17T15:12:26Z",
+    "management_ipv4": "192.168.77.1",
+    "profile": {
+        "name": "Стандартная",
+        "rules": [
+            {
+                "expect": {
+                    "all": [
+                        "admin.ssh",
+                        {
+                            "not": "guest.ssh"
+                        }
+                    ]
+                },
+                "id": "ssh",
+                "name": "Доступ администраторов",
+                "priority": "high",
+                "recommendation": "Сверьте права доступа обеих сетей к SSH."
+            },
+            {
+                "expect": {
+                    "all": [
+                        "admin.https",
+                        {
+                            "any": [
+                                "admin.http_refused",
+                                "admin.http_redirect"
+                            ]
+                        }
+                    ]
+                },
+                "id": "web",
+                "name": "Защита веб-панели",
+                "priority": "high",
+                "recommendation": "Проверьте доверие к сертификату и переход с HTTP на HTTPS."
+            },
+            {
+                "expect": "admin.tls12plus",
+                "id": "tls",
+                "name": "Версия TLS",
+                "priority": "high",
+                "recommendation": "Проверьте параметры TLS клиента и сервера."
+            },
+            {
+                "expect": "admin.cert30",
+                "id": "expiry",
+                "name": "Срок сертификата",
+                "priority": "medium",
+                "recommendation": "Запланируйте продление сертификата веб-панели."
+            },
+            {
+                "expect": {
+                    "all": [
+                        "admin.service",
+                        {
+                            "not": "guest.service"
+                        }
+                    ]
+                },
+                "id": "isolation",
+                "name": "Изоляция сервиса",
+                "priority": "critical",
+                "recommendation": "Сверьте доступность сервиса для администраторов и ограничения для гостевой сети."
+            },
+            {
+                "expect": {
+                    "not": "local.udp.external.161"
+                },
+                "id": "udp",
+                "name": "Этот ПК · UDP/161",
+                "priority": "medium",
+                "recommendation": "Проверьте, нужна ли привязка UDP/161 вне loopback. Сверьте её с политикой управления устройствами."
+            },
+            {
+                "expect": "local.syncookies",
+                "id": "syn",
+                "name": "Этот ПК · SYN cookies",
+                "priority": "medium",
+                "recommendation": "Проверьте параметр tcp_syncookies в профиле Linux."
+            },
+            {
+                "expect": "local.ignore_broadcast",
+                "id": "icmp",
+                "name": "Этот ПК · ICMP",
+                "priority": "medium",
+                "recommendation": "Сверьте обработку широковещательных Echo-запросов с политикой Linux."
+            },
+            {
+                "expect": {
+                    "all": [
+                        {
+                            "not": "admin.telnet"
+                        },
+                        "admin.ssh"
+                    ]
+                },
+                "id": "telnet",
+                "name": "Устаревшее управление",
+                "priority": "medium",
+                "recommendation": "Проверьте доступность SSH и ограничение Telnet."
+            }
+        ],
+        "schema_version": 2,
+        "version": "2.0"
+    },
+    "rules": [
+        {
+            "evidence": "Административная сеть · SSH: открыт (SSH-2.0-NetGuardDemo)\nГостевая сеть · SSH: соединение отклонено",
+            "expected": "(SSH из административной сети И НЕ (SSH из гостевой сети))",
+            "id": "ssh",
+            "priority": "Высокий",
+            "recommendation": "Повторите проверку после изменения конфигурации.",
+            "rule": "Доступ администраторов",
+            "status": "Выполнено"
+        },
+        {
+            "evidence": "Административная сеть · HTTPS: ошибка сертификата (The certificate is self-signed, and untrusted)\nАдминистративная сеть · HTTP: перенаправление (HTTP/1.1 301 Moved Permanently)",
+            "expected": "(HTTPS подтверждён И (HTTP отклонён ИЛИ HTTP перенаправляет на HTTPS))",
+            "id": "web",
+            "priority": "Высокий",
+            "recommendation": "Проверьте доверие к сертификату и переход с HTTP на HTTPS.",
+            "rule": "Защита веб-панели",
+            "status": "Нарушено"
+        },
+        {
+            "evidence": "Административная сеть · HTTPS: ошибка сертификата (The certificate is self-signed, and untrusted)",
+            "expected": "Согласован TLS 1.2 или 1.3",
+            "id": "tls",
+            "priority": "Высокий",
+            "recommendation": "Проверьте доступность данных и сообщения в журнале.",
+            "rule": "Версия TLS",
+            "status": "Недостаточно данных"
+        },
+        {
+            "evidence": "Административная сеть · HTTPS: ошибка сертификата (The certificate is self-signed, and untrusted)",
+            "expected": "Сертификат действует ещё не менее 30 суток",
+            "id": "expiry",
+            "priority": "Средний",
+            "recommendation": "Проверьте доступность данных и сообщения в журнале.",
+            "rule": "Срок сертификата",
+            "status": "Недостаточно данных"
+        },
+        {
+            "evidence": "192.168.77.1:43557\nАдминистративная сеть · SERVICE: открыт\nГостевая сеть · SERVICE: открыт",
+            "expected": "(Сервис доступен администраторам И НЕ (Сервис доступен гостям))",
+            "id": "isolation",
+            "priority": "Критический",
+            "recommendation": "Сверьте доступность сервиса для администраторов и ограничения для гостевой сети.",
+            "rule": "Изоляция сервиса",
+            "status": "Нарушено"
+        },
+        {
+            "evidence": "Этот ПК · UDP/161 привязан вне loopback — нет",
+            "expected": "НЕ (Этот ПК · UDP/161 привязан вне loopback)",
+            "id": "udp",
+            "priority": "Средний",
+            "recommendation": "Повторите проверку после изменения конфигурации.",
+            "rule": "Этот ПК · UDP/161",
+            "status": "Выполнено"
+        },
+        {
+            "evidence": "tcp_syncookies = 1",
+            "expected": "Linux · TCP SYN cookies включены",
+            "id": "syn",
+            "priority": "Средний",
+            "recommendation": "Повторите проверку после изменения конфигурации.",
+            "rule": "Этот ПК · SYN cookies",
+            "status": "Выполнено"
+        },
+        {
+            "evidence": "icmp_echo_ignore_broadcasts = 1",
+            "expected": "Linux · широковещательный ICMP Echo игнорируется",
+            "id": "icmp",
+            "priority": "Средний",
+            "recommendation": "Повторите проверку после изменения конфигурации.",
+            "rule": "Этот ПК · ICMP",
+            "status": "Выполнено"
+        },
+        {
+            "evidence": "Административная сеть · TELNET: соединение отклонено\nАдминистративная сеть · SSH: открыт (SSH-2.0-NetGuardDemo)",
+            "expected": "(НЕ (Telnet обнаружен) И SSH из административной сети)",
+            "id": "telnet",
+            "priority": "Средний",
+            "recommendation": "Повторите проверку после изменения конфигурации.",
+            "rule": "Устаревшее управление",
+            "status": "Выполнено"
+        }
+    ],
+    "schema_version": 2,
+    "service": "192.168.77.1:43557"
+}
