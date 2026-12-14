@@ -1,4 +1,4 @@
-#include "policy_check.h"
+#include "policy/policy_check.h"
 
 #include <cassert>
 #include <iostream>
@@ -13,8 +13,9 @@ int main()
     assert(!parseTarget("1.1.1.1:443", publicTarget));
 
     Evidence admin, guest;
-    auto result = evaluate(admin, guest, service);
-    for (const auto& rule : result) assert(rule.status == "Недостаточно данных");
+    array<Rule, 4> result = evaluate(admin, guest, service);
+    for (const Rule& rule : result)
+        assert(rule.status == "Недостаточно данных");
 
     admin.collected = true;
     admin.ssh = {"открыт", "SSH-2.0-Test"};
