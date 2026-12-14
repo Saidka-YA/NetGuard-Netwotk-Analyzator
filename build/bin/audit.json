@@ -1,0 +1,73 @@
+{
+    "arp_probe_enabled": false,
+    "capture_message": "Пассивный захват недоступен: Attempt to create packet socket failed - CAP_NET_RAW may be required ARP-запросы недоступны без CAP_NET_RAW.",
+    "config": {
+        "capture_seconds": 35,
+        "cidr": "192.168.0.136/24",
+        "effective_cidr": "192.168.0.0/24",
+        "icmp_requested": false,
+        "interface": "wlan0",
+        "pcap_requested": false,
+        "ports": [
+            43557
+        ]
+    },
+    "created_at": "2026-12-13T06:50:06Z",
+    "devices": [
+        {
+            "active_tcp_reply": true,
+            "arp_probe_reply": false,
+            "arp_seen": false,
+            "cdp_seen": false,
+            "icmp_reply": false,
+            "ip": "192.168.0.136",
+            "lldp_seen": false,
+            "mac": "",
+            "name": "",
+            "observed_names": {
+            },
+            "observed_tcp_services": [
+            ],
+            "passive_arp_seen": false,
+            "ports": [
+                {
+                    "banner": "",
+                    "port": 43557,
+                    "state": "открыт"
+                }
+            ]
+        },
+        {
+            "active_tcp_reply": true,
+            "arp_probe_reply": false,
+            "arp_seen": false,
+            "cdp_seen": false,
+            "icmp_reply": false,
+            "ip": "192.168.0.204",
+            "lldp_seen": false,
+            "mac": "",
+            "name": "",
+            "observed_names": {
+            },
+            "observed_tcp_services": [
+            ],
+            "passive_arp_seen": false,
+            "ports": [
+                {
+                    "banner": "",
+                    "port": 43557,
+                    "state": "закрыт"
+                }
+            ]
+        }
+    ],
+    "findings": [
+    ],
+    "neighbors": [
+    ],
+    "passive_enabled": false,
+    "scanned": 254,
+    "schema_version": 1,
+    "status": "Аудит завершён",
+    "total": 254
+}
