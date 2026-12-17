@@ -1,0 +1,14 @@
+# Only send build inputs. Exclude local reports, packet captures and build artifacts.
+**
+!Makefile
+!src/
+!src/**/*.cpp
+!include/
+!include/**/*.h
+!tests/
+!tests/*.cpp
+!data/
+!data/policy-*.json
+!data/cve-demo.json
+!data/netguard.png
+**/.uuid
