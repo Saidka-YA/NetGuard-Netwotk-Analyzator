@@ -35,6 +35,9 @@ int run_app(int argc, char* argv[])
         QTabWidget::pane { border: 1px solid #3c4c65; background: #171b25; }
         QTabBar::tab { padding: 7px 10px; background: #202b3d; border: 1px solid #3c4c65; }
         QTabBar::tab:selected { background: #2a4053; border-bottom: 2px solid #54aaa7; }
+        QTabBar#workspace::tab { padding: 11px 22px; font-weight: bold; }
+        QTabBar#workspace::tab:selected { background: #20494f; border-bottom: 3px solid #65c7bb; }
+        QPlainTextEdit { padding: 7px; border: 1px solid #36465d; }
         QCheckBox::indicator { width: 14px; height: 14px; border: 1px solid #8595ac; border-radius: 3px; }
         QCheckBox::indicator:checked { background: #327d81; border: 2px solid #ace5dc; }
         QCheckBox::indicator:disabled { border-color: #4c586d; }

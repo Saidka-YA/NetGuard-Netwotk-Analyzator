@@ -74,8 +74,13 @@ void CaptureMode::displayMode(bool initial)
 
 bool CaptureMode::configure(AuditConfig& config)
 {
+    if (authorizing())
+        return false;
     if (available())
+    {
         config.capture_socket = access_.descriptor();
+        config.native_capture = config.capture_socket < 0;
+    }
     if (!savePcapCheck_->isChecked())
         return true;
 
@@ -124,13 +129,17 @@ void CaptureMode::handlePermissionFinished(int code, QProcess::ExitStatus status
     const bool granted =
         status == QProcess::NormalExit && code == 0 && access_.receive(requestedCaptureInterface_);
     access_.closeCaptureListener();
-    if (granted)
-        displayMode(false);
-    else if (code != 126)
-        QMessageBox::information(window_,
-                                 "Полный режим",
-                                 "Права не получены. Проверьте, что в сеансе работает служба запроса "
-                                 "пароля PolicyKit.");
+    displayMode(false);
+    if (granted || code == 126)
+        return;
+
+    const QString reason = code == 0 ? "Не удалось получить сокет захвата от системного компонента."
+                           : code == 1 ? "Системный компонент не смог открыть или передать сокет захвата."
+                                       : "Проверьте авторизацию PolicyKit и установку компонента захвата.";
+    QMessageBox::warning(window_,
+                         "Полный режим",
+                         QString("Полный режим не включён для %1. %2 Доступна обычная проверка.")
+                             .arg(requestedCaptureInterface_, reason));
 }
 
 void CaptureMode::handlePermissionError(QProcess::ProcessError error)

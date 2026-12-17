@@ -4,7 +4,7 @@ ResultTabs::ResultTabs(QWidget* parent, const AuditEngine& engine) : QTabWidget(
 {
     inventory_ = new DeviceInventory(this, engine);
     portsTable_ = TableFactory::create(
-        this, {"IP", "TCP-порт", "Состояние", "Баннер или первый ответ"}, {180, 115, 140, 620});
+        this, {"IP", "TCP-порт", "Состояние", "Баннер или первый ответ"}, {180, 115, 230, 510});
     findingsTable_ =
         TableFactory::create(this, {"IP", "Уровень", "Находка", "Основание"}, {135, 115, 250, 550});
     changesTable_ = TableFactory::create(this, {"IP", "Изменение", "Пояснение"}, {180, 255, 710});
@@ -44,9 +44,11 @@ void ResultTabs::showAuditChanges(const QJsonArray& changes)
     for (int row = 0; row < changes.size(); ++row)
     {
         const QJsonObject change = changes[row].toObject();
-        cell(changesTable_, row, 0, change.value("ip").toString());
-        cell(changesTable_, row, 1, change.value("event").toString());
-        cell(changesTable_, row, 2, change.value("detail").toString());
+        setTableRow(changesTable_,
+                    row,
+                    {change.value("ip").toString(),
+                     change.value("event").toString(),
+                     change.value("detail").toString()});
     }
     setCurrentWidget(changesTable_);
 }

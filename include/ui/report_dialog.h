@@ -17,7 +17,6 @@ public:
 
 private:
     void saveAuditReport();
-    void writeAuditReport(const AuditSnapshot& snapshot, const QString& path);
     void compareAuditReports();
     bool readPreviousReport(QJsonObject& report);
 

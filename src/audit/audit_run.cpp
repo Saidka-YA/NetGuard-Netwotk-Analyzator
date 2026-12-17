@@ -1,5 +1,7 @@
 #include "audit/audit_capture.h"
 
+using namespace std;
+
 static void exportFrame(pcap_dumper_t* dump, pcap_pkthdr record, const unsigned char* bytes, size_t& exported)
 {
     if (!dump || exported >= 50000)

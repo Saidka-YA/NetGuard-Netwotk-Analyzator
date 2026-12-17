@@ -1,0 +1,41 @@
+{
+    "schema_version": 2,
+    "name": "Контроль доступа к управлению",
+    "version": "1.0",
+    "rules": [
+        {
+            "id": "MGMT-01",
+            "name": "Доступен защищённый способ управления",
+            "priority": "high",
+            "expect": {"any": ["admin.ssh", "admin.https"]},
+            "recommendation": "Проверьте доступ администраторов к SSH или защищённой панели."
+        },
+        {
+            "id": "MGMT-02",
+            "name": "Защита веб-панели",
+            "priority": "high",
+            "expect": {"all": ["admin.https", {"any": ["admin.http_refused", "admin.http_redirect"]}]},
+            "recommendation": "Проверьте сертификат и правила перенаправления на HTTPS."
+        },
+        {
+            "id": "MGMT-03",
+            "name": "Ограничение Telnet",
+            "expect": {"not": "admin.telnet"},
+            "recommendation": "Пересмотрите настройки удалённого управления."
+        },
+        {
+            "id": "SEG-01",
+            "name": "Гостевой доступ ограничен",
+            "priority": "critical",
+            "expect": {"not": {"any": ["guest.ssh", "guest.service"]}},
+            "recommendation": "Сверьте правила разграничения доступа гостевого сегмента."
+        },
+        {
+            "id": "SEG-02",
+            "name": "Внутренний сервис изолирован",
+            "priority": "high",
+            "expect": {"all": ["admin.service", {"not": "guest.service"}]},
+            "recommendation": "Проверьте доступность сервиса для администраторов и ограничения для гостей."
+        }
+    ]
+}

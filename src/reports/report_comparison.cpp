@@ -1,4 +1,7 @@
 #include "reports/report.h"
+#include <algorithm>
+
+using namespace std;
 
 using DeviceIndex = QMap<QString, QJsonObject>;
 
@@ -44,22 +47,38 @@ static DeviceIndex index_devices(const QJsonObject& report)
     return result;
 }
 
-static QSet<int> open_ports(const QJsonObject& device)
+static QMap<int, QString> portStates(const QJsonObject& device)
 {
-    QSet<int> result;
-    for (const QJsonValue& value : device.value("ports").toArray())
+    QMap<int, QString> result;
+    for (const auto& item : device["ports"].toArray())
     {
-        QJsonObject p = value.toObject();
-        if (p.value("state").toString() == "открыт")
-            result.insert(p.value("port").toInt());
+        const auto port = item.toObject();
+        const auto state = port["state"].toString();
+        result[port["port"].toInt()] = state == "закрыт" ? "соединение отклонено" : state;
     }
     return result;
+}
+
+static QSet<int> selectedPorts(const QJsonObject& report)
+{
+    QSet<int> ports;
+    for (const auto& port : report["config"].toObject()["ports"].toArray())
+        ports.insert(port.toInt());
+    return ports;
 }
 
 QJsonArray compare_reports(const QJsonObject& previous, const QJsonObject& current)
 {
     QJsonArray changes;
 
+    const auto previousPorts = selectedPorts(previous), currentPorts = selectedPorts(current);
+    if (previousPorts != currentPorts)
+        appendChange(changes,
+                     "—",
+                     "Изменился набор портов",
+                     "Добавлено: " + QString::number((currentPorts - previousPorts).size()) +
+                         ". Исключено: " + QString::number((previousPorts - currentPorts).size()) +
+                         ". Для этих портов сравнение ограничено.");
     DeviceIndex old_devices = index_devices(previous), new_devices = index_devices(current);
     for (DeviceIndex::const_iterator it = new_devices.cbegin(); it != new_devices.cend(); ++it)
     {
@@ -70,18 +89,30 @@ QJsonArray compare_reports(const QJsonObject& previous, const QJsonObject& curre
                 changes, ip, "Новый в наблюдении", "Адрес есть в текущем отчёте и отсутствует в предыдущем");
             continue;
         }
-        QSet<int> old_ports = open_ports(old_devices[ip]), new_ports = open_ports(it.value());
-        for (int port : new_ports - old_ports)
+        const auto a = portStates(old_devices[ip]), b = portStates(it.value());
+        QSet<int> ports;
+        for (int p : a.keys())
+            ports.insert(p);
+        for (int p : b.keys())
+            ports.insert(p);
+        auto ordered = ports.values();
+        sort(ordered.begin(), ordered.end());
+        for (int p : ordered)
+        {
+            if (a.value(p) == b.value(p))
+                continue;
+            const bool missing = (!currentPorts.isEmpty() && !currentPorts.contains(p)) ||
+                                 (!previousPorts.isEmpty() && !previousPorts.contains(p));
+            const QString event = missing                  ? "Разный охват проверки"
+                                  : b.value(p) == "открыт" ? "Новый открытый порт"
+                                  : a.value(p) == "открыт" ? "Порт не подтверждён"
+                                                           : "Изменился ответ";
             appendChange(changes,
                          ip,
-                         "Новый открытый порт",
-                         "TCP/" + QString::number(port) + " открыт в текущем отчёте");
-        for (int port : old_ports - new_ports)
-            appendChange(changes,
-                         ip,
-                         "Порт не подтверждён",
-                         "TCP/" + QString::number(port) +
-                             " был открыт раньше; сейчас открытие не подтверждено");
+                         event,
+                         "TCP/" + QString::number(p) + ": " + a.value(p, "нет данных") + " → " +
+                             b.value(p, "нет данных"));
+        }
         QString old_name = old_devices[ip].value("name").toString();
         QString new_name = it.value().value("name").toString();
         if (!old_name.isEmpty() && !new_name.isEmpty() && old_name != new_name)

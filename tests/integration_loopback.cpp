@@ -1,4 +1,4 @@
-#include "audit/audit.h"
+#include "audit/audit_capture.h"
 
 #include <arpa/inet.h>
 #include <sys/socket.h>
@@ -83,6 +83,9 @@ int main()
     int server = createServer(port);
     AuditEngine engine;
     AuditConfig config{"lo", "127.0.0.1/32", {port}, 5};
+    const auto ordinary = prepare_capture(config, "127.0.0.1");
+    assert(!ordinary.capture && ordinary.sender < 0 && ordinary.capture_message.empty());
+    config.native_capture = geteuid() == 0;
     if (const char* fd = getenv("NETGUARD_CAPTURE_FD"))
         config.capture_socket = atoi(fd);
     char temporary_dir[] = "/tmp/netguard-test-XXXXXX";

@@ -7,9 +7,14 @@ QString qs(const string& text)
     return QString::fromStdString(text);
 }
 
-void cell(QTableWidget* table, int row, int column, const QString& text)
+void setTableRow(QTableWidget* table, int row, initializer_list<QString> values)
 {
-    QTableWidgetItem* item = new QTableWidgetItem(text);
-    item->setFlags(item->flags() & ~Qt::ItemIsEditable);
-    table->setItem(row, column, item);
+    Q_ASSERT(int(values.size()) == table->columnCount());
+    int column = 0;
+    for (const QString& text : values)
+    {
+        QTableWidgetItem* item = new QTableWidgetItem(text);
+        item->setFlags(item->flags() & ~Qt::ItemIsEditable);
+        table->setItem(row, column++, item);
+    }
 }

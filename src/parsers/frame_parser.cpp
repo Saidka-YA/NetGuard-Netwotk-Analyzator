@@ -1,5 +1,7 @@
 #include "audit/audit_internal.h"
 
+using namespace std;
+
 void FrameParser::ingest_frame(const unsigned char* bytes, size_t length, const string& local_ip)
 {
     if (length < 14)

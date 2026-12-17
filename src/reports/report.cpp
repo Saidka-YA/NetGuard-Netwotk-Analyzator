@@ -109,22 +109,26 @@ QJsonObject report_object(const AuditSnapshot& s)
     return root;
 }
 
-QStringList advisory_matches(const QJsonArray& database, const QString& cpe)
+bool validCveId(const QString& id)
 {
     static const QRegularExpression id_pattern("^CVE-[0-9]{4}-[0-9]{4,}$");
-    QStringList results;
+    return id_pattern.match(id).hasMatch();
+}
+
+QList<Advisory> advisory_matches(const QJsonArray& database, const QString& cpe)
+{
+
+    QList<Advisory> results;
     for (const QJsonValue& entry : database)
     {
         const QJsonObject item = entry.toObject();
         const QString id = item.value("cve").toString();
-        if (item.value("cpe").toString() != cpe || !id_pattern.match(id).hasMatch())
+        if (item.value("cpe").toString() != cpe || !validCveId(id))
             continue;
         const double score = item.value("cvss").toDouble(-1);
-        QString line = id;
-        if (score >= 0 && score <= 10)
-            line += " · CVSS " + QString::number(score, 'f', 1);
-        line += "\n" + item.value("source").toString();
-        results << line;
+        results.append(Advisory{id,
+                                score >= 0 && score <= 10 ? QString::number(score, 'f', 1) : QString("—"),
+                                item.value("source").toString("Не указан")});
     }
     return results;
 }

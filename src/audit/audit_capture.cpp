@@ -1,5 +1,7 @@
 #include "audit/audit_capture.h"
 
+using namespace std;
+
 static void activateCapture(pcap_t*& capture, string& capture_message)
 {
     int activation = pcap_set_snaplen(capture, 65535);
@@ -94,6 +96,13 @@ CaptureResources prepare_capture(const AuditConfig& config, const string& local_
 {
     char error_buffer[PCAP_ERRBUF_SIZE]{};
     const bool delegated = config.capture_socket >= 0;
+    if (!delegated && !config.native_capture)
+    {
+        CaptureResources resources;
+        if (!config.pcap_path.empty())
+            resources.capture_message = "Для записи PCAP включите полный режим и повторите аудит.";
+        return resources;
+    }
     if (delegated)
     {
         // The socket can collect packets while the user adjusts the audit settings.
@@ -126,7 +135,7 @@ CaptureResources prepare_capture(const AuditConfig& config, const string& local_
     {
         if (!capture_message.empty())
             capture_message += " ";
-        capture_message += "ARP-запросы недоступны без CAP_NET_RAW.";
+        capture_message += string("ARP-запросы недоступны: ") + strerror(errno);
     }
     pcap_dumper_t* dump = openDump(config, capture, capture_message);
     CaptureResources resources;

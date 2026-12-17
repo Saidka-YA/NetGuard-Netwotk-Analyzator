@@ -16,8 +16,8 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QPlainTextEdit>
 #include <QPushButton>
-#include <QSaveFile>
 #include <QTableWidget>
 #include <QThread>
 #include <QVBoxLayout>
@@ -29,10 +29,26 @@ public:
     explicit PolicyWidget(QWidget* parent);
 
 private:
+    QFormLayout* form;
     QLineEdit *management, *internal;
     QComboBox* point;
     QTableWidget* table;
-    QLabel* summary;
+    QLabel *summary, *profileName;
+    QPlainTextEdit* details;
+    Policy policy = standardPolicy();
+    LocalEvidence local;
+    QPushButton* checkLocal;
+    QLabel* note;
+    bool hasResults() const;
+    bool customProfile = false;
+    QPushButton *load, *restore, *compare;
+    void loadProfile();
+    void editProfile();
+    QPushButton* edit;
+    vector<Rule> displayed;
+    void applyProfile(const Policy& profile, bool custom);
+    void showDetails();
+    QJsonObject report() const;
     QPushButton *start, *save;
     Evidence admin, guest;
     Target service;

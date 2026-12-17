@@ -1,54 +1,118 @@
 #include "policy/policy_check.h"
 
-static QString summarize(const Observation& observation)
+using namespace std;
+
+QString summarize(const Observation& observation)
 {
-    if (observation.detail.isEmpty())
-        return observation.state;
-    return observation.state + " (" + observation.detail + ")";
+    const QString state = observation.state == "закрыт" ? "соединение отклонено" : observation.state;
+    return observation.detail.isEmpty() ? state : state + " (" + observation.detail + ")";
 }
 
-array<Rule, 4> evaluate(const Evidence& admin, const Evidence& guest, const Target& service)
+static Rule assessment(const QString& id,
+                       const QString& name,
+                       bool enabled,
+                       bool failed,
+                       bool passed,
+                       const QString& expected,
+                       const QString& detail,
+                       const QString& correction)
 {
-    const QString unknown = "Недостаточно данных";
-    array<Rule, 4> rules{
-        {{"SSH доступен только из административной сети", unknown, "Нужны проверки из двух сегментов."},
-         {"Веб-панель использует HTTPS", unknown, "Нужна проверка из административного сегмента."},
-         {"Telnet отключён", unknown, "Нужна проверка порта TCP/23."},
-         {"Изоляция внутреннего сервиса", unknown, "Нужны проверки из двух сегментов."}}};
-    if (admin.collected || guest.collected)
+    if (!enabled)
+        return {id,
+                name,
+                "Не применяется",
+                "Исключено из профиля.",
+                "Проверка отключена.",
+                "Действий не требуется."};
+    if (failed)
+        return {id, name, "Нарушено", detail, expected, correction};
+    if (passed)
+        return {id, name, "Выполнено", detail, expected, "Повторите проверку после изменения конфигурации."};
+    return {id,
+            name,
+            "Недостаточно данных",
+            detail,
+            expected,
+            "Проверьте точку подключения и доступность узла. При тайм-ауте сверьте журнал фильтрации."};
+}
+
+vector<Rule> evaluate(const Evidence& admin,
+                      const Evidence& guest,
+                      const Target& service,
+                      const Policy& p,
+                      const LocalEvidence& local)
+{
+    if (!p.rules.isEmpty())
+        return evaluateRules(admin, guest, service, p, local);
+    const auto points = [](const Observation& a, const Observation& g)
+    { return "Административная сеть: " + summarize(a) + " · Гостевая сеть: " + summarize(g); };
+    const bool adminSsh = admin.collected && admin.ssh.detail.startsWith("SSH-");
+    const bool guestSsh = guest.collected && guest.ssh.detail.startsWith("SSH-");
+    const bool refused = admin.collected && admin.ssh.state == "закрыт";
+    const bool deny = p.ssh == "deny";
+    const bool redirect = admin.http.state == "перенаправление";
+    const bool strict = p.https == "https_only";
+    const bool requireSsh = p.telnet == "require_ssh";
+    const QString serviceName =
+        service.port ? service.address.toString() + ":" + QString::number(service.port) + " · " : QString();
+    vector<Rule> rules{
+        assessment("ssh",
+                   "Доступ по SSH",
+                   p.ssh != "off",
+                   guestSsh || (deny ? adminSsh : refused),
+                   (deny ? refused : adminSsh) && guest.collected && guest.ssh.state == "закрыт",
+                   deny ? "Отказ на TCP/22 из обеих сетей."
+                        : "Приветствие SSH из административной сети и отказ из гостевой.",
+                   points(admin.ssh, guest.ssh),
+                   guestSsh ? "Ограничьте доступ гостей к интерфейсу управления."
+                   : deny   ? "Проверьте запрет SSH в административной сети."
+                            : "Проверьте доступ администраторов к SSH."),
+        assessment(
+            "https",
+            "Защита веб-панели",
+            p.https != "off",
+            admin.collected &&
+                (admin.http.state == "ответ HTTP" || (redirect && strict) ||
+                 admin.https.state == "ошибка сертификата" || admin.https.state == "ошибка согласования TLS"),
+            admin.collected && admin.https.state == "HTTPS подтверждён" &&
+                (admin.http.state == "закрыт" || (redirect && !strict)),
+            strict
+                ? "HTTPS с проверкой сертификата и отказ на TCP/80."
+                : "HTTPS с проверкой сертификата. Для HTTP допустим отказ или переход на HTTPS того же узла.",
+            "HTTP: " + summarize(admin.http) + " · HTTPS: " + summarize(admin.https),
+            admin.https.state == "ошибка сертификата"
+                ? "Сверьте срок, цепочку доверия и IP-адрес в сертификате."
+            : admin.https.state == "ошибка согласования TLS"
+                ? "Проверьте совместимость настроек TLS клиента и сервера."
+            : strict ? "Проверьте ограничение доступа по HTTP, включая перенаправления."
+                     : "Проверьте перенаправление HTTP на защищённый адрес панели."),
+        assessment("telnet",
+                   "Доступ по Telnet",
+                   p.telnet != "off",
+                   admin.collected && admin.telnet.telnet,
+                   admin.collected && admin.telnet.state == "закрыт" && (!requireSsh || adminSsh),
+                   requireSsh ? "Отказ на TCP/23 и приветствие SSH в административной сети."
+                              : "Отказ на TCP/23 в административной сети.",
+                   "TCP/23: " + summarize(admin.telnet) +
+                       (requireSsh ? " · SSH: " + summarize(admin.ssh) : QString()),
+                   "Проверьте конфигурацию удалённого управления и исключите доступ по Telnet."),
+        assessment("isolation",
+                   "Изоляция сервиса",
+                   p.isolation,
+                   guest.collected && guest.service.state == "открыт",
+                   admin.collected && guest.collected && admin.service.state == "открыт" &&
+                       guest.service.state == "закрыт",
+                   "Соединение из административной сети и явный отказ из гостевой.",
+                   serviceName + points(admin.service, guest.service),
+                   "Сверьте правила доступа между гостевой сетью и внутренним сервисом.")};
+    for (auto& rule : rules)
     {
-        rules[0].detail =
-            "Административная сеть: " + summarize(admin.ssh) + " · Гостевая сеть: " + summarize(guest.ssh);
-        rules[3].detail = service.address.toString() + ":" + QString::number(service.port) +
-                          " · Административная сеть: " + summarize(admin.service) +
-                          " · Гостевая сеть: " + summarize(guest.service);
+        if (rule.status != "Недостаточно данных")
+            continue;
+        if (!admin.collected)
+            rule.advice = "Выполните проверку из административной сети.";
+        else if ((rule.id == "ssh" || rule.id == "isolation") && !guest.collected)
+            rule.advice = "Подключитесь к гостевой сети и выберите её в поле «Точка проверки».";
     }
-    if (guest.collected && guest.ssh.detail.startsWith("SSH-"))
-        rules[0].status = "Нарушено";
-    else if (admin.collected && admin.ssh.state == "закрыт")
-        rules[0].status = "Нарушено";
-    else if (admin.collected && guest.collected && admin.ssh.detail.startsWith("SSH-") &&
-             guest.ssh.state == "закрыт")
-        rules[0].status = "Выполнено";
-    if (admin.collected)
-    {
-        rules[1].detail = "HTTP: " + summarize(admin.http) + " · HTTPS: " + summarize(admin.https);
-        if (admin.http.state == "ответ HTTP" || admin.https.state == "ошибка сертификата" ||
-            admin.https.state == "ошибка согласования TLS")
-            rules[1].status = "Нарушено";
-        else if (admin.https.state == "HTTPS подтверждён" &&
-                 (admin.http.state == "закрыт" || admin.http.state == "перенаправление"))
-            rules[1].status = "Выполнено";
-        rules[2].detail = "TCP/23: " + summarize(admin.telnet);
-        if (admin.telnet.telnet)
-            rules[2].status = "Нарушено";
-        else if (admin.telnet.state == "закрыт" && admin.ssh.detail.startsWith("SSH-"))
-            rules[2].status = "Выполнено";
-    }
-    if (guest.collected && guest.service.state == "открыт")
-        rules[3].status = "Нарушено";
-    else if (admin.collected && guest.collected && admin.service.state == "открыт" &&
-             guest.service.state == "закрыт")
-        rules[3].status = "Выполнено";
     return rules;
 }

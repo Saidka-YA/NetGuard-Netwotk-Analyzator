@@ -1,5 +1,7 @@
 #include "audit/audit_internal.h"
 
+using namespace std;
+
 void NeighborParser::ingest_neighbor_frame(const unsigned char* bytes,
                                            size_t length,
                                            size_t offset,

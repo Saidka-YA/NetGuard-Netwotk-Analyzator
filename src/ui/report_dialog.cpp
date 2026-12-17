@@ -1,4 +1,5 @@
 #include "ui/report_dialog.h"
+#include "reports/json_file.h"
 
 ReportDialog::ReportDialog(QMainWindow* window, ResultTabs* tabs, const AuditEngine& engine)
     : QObject(window), window_(window), tabs_(tabs), engine_(engine)
@@ -28,15 +29,7 @@ void ReportDialog::saveAuditReport()
         QFileDialog::getSaveFileName(window_, "Сохранить отчёт", "audit.json", "JSON (*.json)");
     if (path.isEmpty())
         return;
-    writeAuditReport(snapshot, path);
-}
-
-void ReportDialog::writeAuditReport(const AuditSnapshot& snapshot, const QString& path)
-{
-    QFile file(path);
-    const QByteArray content = QJsonDocument(report_object(snapshot)).toJson(QJsonDocument::Indented);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate) || file.write(content) != content.size() ||
-        !file.flush())
+    if (!saveJsonReport(path, report_object(snapshot)))
     {
         QMessageBox::warning(window_, "Ошибка", "Не удалось записать JSON-файл.");
         return;

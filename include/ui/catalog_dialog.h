@@ -1,20 +1,22 @@
 #pragma once
-#include "reports/report.h"
-#include <QApplication>
-#include <QFileDialog>
-#include <QInputDialog>
-#include <QJsonDocument>
-#include <QMessageBox>
+#include <QJsonArray>
+#include <QLabel>
+#include <QLineEdit>
+#include <QPushButton>
+#include <QTableWidget>
 
-class CatalogDialog
+class CatalogPage : public QWidget
 {
 public:
-    explicit CatalogDialog(QWidget* parent) : parent_(parent) {}
-    void checkCveCatalog();
+    explicit CatalogPage(QWidget* parent);
 
 private:
-    QWidget* parent_;
-    QString promptCpe();
-    bool readCveCatalog(QJsonArray& catalog);
-    void showCveMatches(const QJsonArray& catalog, const QString& cpe);
+    QJsonArray catalog;
+    QLabel *fileName, *status;
+    QTableWidget* results;
+    QLineEdit* cpe;
+    QPushButton* check;
+    void chooseFile();
+    void showMatches();
+    void resetResults();
 };

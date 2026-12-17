@@ -1,5 +1,7 @@
 #include "audit/audit_internal.h"
 
+using namespace std;
+
 void Ipv4Parser::ingest_ipv4_frame(const unsigned char* bytes,
                                    size_t length,
                                    size_t offset,

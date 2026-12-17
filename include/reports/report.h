@@ -16,4 +16,9 @@
 QJsonObject report_object(const AuditSnapshot& snapshot);
 bool sameAuditScope(const QJsonObject& previous, const QJsonObject& current);
 QJsonArray compare_reports(const QJsonObject& previous, const QJsonObject& current);
-QStringList advisory_matches(const QJsonArray& database, const QString& cpe);
+struct Advisory
+{
+    QString id, score, source;
+};
+bool validCveId(const QString& id);
+QList<Advisory> advisory_matches(const QJsonArray& database, const QString& cpe);

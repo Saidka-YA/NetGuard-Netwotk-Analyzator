@@ -1,5 +1,6 @@
 #include "audit/audit_internal.h"
 
+using namespace std;
 using namespace audit_internal;
 
 namespace audit_internal

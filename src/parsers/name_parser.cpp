@@ -1,5 +1,7 @@
 #include "audit/audit_internal.h"
 
+using namespace std;
+
 void NameParser::ingest_mdns(const unsigned char* data, size_t size)
 {
     if (size < 12)

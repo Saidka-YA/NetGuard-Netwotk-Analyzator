@@ -63,6 +63,7 @@ struct AuditConfig
     bool icmp = false;
     string pcap_path{};
     int capture_socket = -1;
+    bool native_capture = false;
 };
 
 struct AuditSnapshot

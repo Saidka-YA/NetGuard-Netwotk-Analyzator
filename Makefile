@@ -12,7 +12,7 @@ CORE = $(BUILD)/audit/audit.o $(BUILD)/audit/audit_findings.o $(BUILD)/audit/aud
 	$(BUILD)/parsers/name_parser.o $(BUILD)/audit/audit_scan.o $(BUILD)/audit/audit_run.o
 CAPTURE = $(BUILD)/capture/capture_channel.o
 MODULE = $(BUILD)/modules/libnetguard-policy.so
-ASSETS = $(BUILD)/data/netguard.png $(BUILD)/data/cve-demo.json
+ASSETS = $(BUILD)/data/policy-legacy.json $(BUILD)/data/policy-local.json $(BUILD)/data/policy-rules.json $(BUILD)/data/policy-example.json $(BUILD)/data/netguard.png $(BUILD)/data/cve-demo.json
 
 all: $(BUILD)/bin/netguard $(BUILD)/bin/netguard-capture $(MODULE) $(BUILD)/modules/libnetguard-capture.so $(ASSETS)
 
@@ -44,7 +44,7 @@ $(BUILD)/modules/libnetguard-capture.so: $(CAPTURE)
 	mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) -shared $^ -o $@
 
-POLICY_CHECK = $(BUILD)/policy/policy_check.o $(BUILD)/policy/policy_rules.o
+POLICY_CHECK = $(BUILD)/policy/local_policy.o $(BUILD)/policy/policy_conditions.o $(BUILD)/policy/policy_profile.o $(BUILD)/policy/policy_diff.o $(BUILD)/policy/policy_check.o $(BUILD)/policy/policy_rules.o
 
 $(MODULE): $(BUILD)/ui/table_factory.o $(BUILD)/policy/policy_module.o \
 	$(BUILD)/policy/policy_reports.o $(POLICY_CHECK)
@@ -67,7 +67,7 @@ $(BUILD)/bin/ui_tests: tests/ui.cpp $(UI) $(CORE)
 	mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) -Iinclude $(QTFLAGS) $^ $(WIDGETS) -lpcap -o $@
 
-test-ui: $(BUILD)/bin/ui_tests $(MODULE)
+test-ui: $(ASSETS) $(BUILD)/bin/ui_tests $(MODULE)
 	QT_QPA_PLATFORMTHEME=generic QT_QPA_PLATFORM=offscreen $(BUILD)/bin/ui_tests
 
 test: test-ui all $(BUILD)/core_tests $(BUILD)/report_diff $(BUILD)/integration_loopback $(BUILD)/policy_tests

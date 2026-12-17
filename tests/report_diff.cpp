@@ -1,8 +1,25 @@
+#include "reports/json_file.h"
 #include "reports/report.h"
+#include <QTemporaryDir>
 #include <cassert>
 #include <iostream>
 
 using namespace std;
+
+static void testReportFile()
+{
+    QTemporaryDir directory;
+    assert(directory.isValid());
+    const QString path = directory.filePath("report.json");
+    const QJsonObject report{{"schema_version", 1}, {"devices", QJsonArray{}}};
+    assert(saveJsonReport(path, QJsonObject{{"old", true}}));
+    assert(saveJsonReport(path, report));
+
+    QFile file(path);
+    assert(file.open(QIODevice::ReadOnly));
+    assert(QJsonDocument::fromJson(file.readAll()).object() == report);
+    assert(!saveJsonReport(directory.filePath("missing/report.json"), report));
+}
 
 static void testReportFormat()
 {
@@ -39,6 +56,7 @@ static void testReportFormat()
 
 int main()
 {
+    testReportFile();
     testReportFormat();
     QJsonObject old_device{{"ip", "192.168.0.1"},
                            {"name", "router"},
@@ -50,8 +68,13 @@ int main()
     QJsonObject new_report{{"devices", QJsonArray{new_device}}};
     QJsonArray changes = compare_reports(old_report, new_report);
     assert(changes.size() == 2);
-    assert(changes[0].toObject().value("event").toString() == "Новый открытый порт");
-    assert(changes[1].toObject().value("event").toString() == "Порт не подтверждён");
+    assert(changes[1].toObject().value("event").toString() == "Новый открытый порт");
+    assert(changes[0].toObject().value("event").toString() == "Порт не подтверждён");
+    old_report["config"] = QJsonObject{{"ports", QJsonArray{80}}};
+    new_report["config"] = QJsonObject{{"ports", QJsonArray{443}}};
+    changes = compare_reports(old_report, new_report);
+    assert(changes.size() == 3 && changes[1].toObject()["event"] == "Разный охват проверки");
+    assert(changes[2].toObject()["event"] == "Разный охват проверки");
     const QJsonArray catalog{QJsonObject{
         {"cpe", "cpe:2.3:a:example:device:1.2:*:*:*:*:*:*:*"}, {"cve", "CVE-2099-1000"}, {"cvss", 8.1}}};
     assert(advisory_matches(catalog, "cpe:2.3:a:example:device:1.2:*:*:*:*:*:*:*").size() == 1);

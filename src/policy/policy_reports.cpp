@@ -1,4 +1,7 @@
 #include "policy/policy_widget.h"
+#include "reports/json_file.h"
+
+using namespace std;
 
 void PolicyWidget::saveReport()
 {
@@ -6,26 +9,41 @@ void PolicyWidget::saveReport()
         QFileDialog::getSaveFileName(this, "Сохранить отчёт", "security.json", "JSON (*.json)");
     if (path.isEmpty())
         return;
+    if (!saveJsonReport(path, report()))
+        QMessageBox::warning(this, "Отчёт", "Не удалось записать файл.");
+}
+
+QJsonObject PolicyWidget::report() const
+{
     QJsonArray rules;
-    for (const Rule& rule : evaluate(admin, guest, service))
-        rules.append(QJsonObject{{"rule", rule.name}, {"status", rule.status}, {"evidence", rule.detail}});
-    const QJsonObject report{{"schema_version", 1},
-                             {"management_ipv4", management->text().trimmed()},
-                             {"service", internal->text().trimmed()},
-                             {"admin_checked", admin.collected},
-                             {"guest_checked", guest.collected},
-                             {"admin_time", admin.time},
-                             {"guest_time", guest.time},
-                             {"rules", rules}};
-    QSaveFile file(path);
-    const QByteArray contents = QJsonDocument(report).toJson();
-    if (!file.open(QIODevice::WriteOnly) || file.write(contents) != contents.size() || !file.commit())
-        QMessageBox::warning(this, "Отчёт", "Не удалось сохранить файл.");
+    for (const Rule& rule : displayed)
+        rules.append(QJsonObject{{"id", rule.id},
+                                 {"rule", rule.name},
+                                 {"priority", rule.priority},
+                                 {"status", rule.status},
+                                 {"expected", rule.expected},
+                                 {"evidence", rule.detail},
+                                 {"recommendation", rule.advice}});
+    QJsonObject doc{{"schema_version", 2},
+                    {"profile", policy.json()},
+                    {"management_ipv4", policy.needsManagement() ? management->text().trimmed() : QString()},
+                    {"service", policy.needsService() ? internal->text().trimmed() : QString()},
+                    {"admin_checked", admin.collected},
+                    {"guest_checked", guest.collected},
+                    {"admin_time", admin.time},
+                    {"guest_time", guest.time},
+                    {"rules", rules}};
+    if (policy.needsLocal())
+    {
+        doc["local_host"] = local.host;
+        doc["local_time"] = local.time;
+    }
+    return doc;
 }
 
 void PolicyWidget::compareReport()
 {
-    if (!admin.collected && !guest.collected)
+    if (!hasResults())
     {
         QMessageBox::information(this, "Сравнение", "Сначала запустите текущую проверку.");
         return;
@@ -34,33 +52,26 @@ void PolicyWidget::compareReport()
     if (path.isEmpty())
         return;
     QFile file(path);
-    if (!file.open(QIODevice::ReadOnly) || file.size() > 1024 * 1024)
+    if (!file.open(QIODevice::ReadOnly) || file.size() > 16 * 1024 * 1024)
     {
         QMessageBox::warning(this, "Сравнение", "Не удалось открыть отчёт.");
         return;
     }
     const QJsonObject previous = QJsonDocument::fromJson(file.readAll()).object();
-    if (previous.value("schema_version").toInt() != 1 || !previous.value("rules").isArray() ||
-        previous.value("management_ipv4").toString() != management->text().trimmed() ||
-        previous.value("service").toString() != internal->text().trimmed())
+    QString error;
+    const auto changes = comparePolicy(previous, report(), error);
+    if (!error.isEmpty())
     {
-        QMessageBox::warning(this, "Сравнение", "Выберите отчёт защищённости с теми же целями.");
+        QMessageBox::warning(this, "Сравнение", error);
         return;
     }
-    QStringList changes;
-    const array<Rule, 4> rules = evaluate(admin, guest, service);
-    for (const QJsonValue& item : previous.value("rules").toArray())
-    {
-        const QJsonObject rule = item.toObject();
-        const QString name = rule.value("rule").toString();
-        const QString oldStatus = rule.value("status").toString();
-        for (const Rule& current : rules)
-            if (name == current.name && !oldStatus.isEmpty() && oldStatus != current.status)
-                changes << name + ": " + oldStatus + " → " + current.status;
-    }
-    QMessageBox result(this);
-    result.setWindowTitle("Сравнение требований");
-    result.setTextFormat(Qt::PlainText);
-    result.setText(changes.isEmpty() ? "Изменений статусов нет." : changes.join('\n'));
-    result.exec();
+    QDialog dialog(this);
+    dialog.setWindowTitle("Сравнение проверок");
+    dialog.resize(740, 420);
+    QVBoxLayout layout(&dialog);
+    QPlainTextEdit text;
+    text.setReadOnly(true);
+    text.setPlainText(changes.isEmpty() ? "Статусы и наблюдения не изменились." : changes.join("\n\n"));
+    layout.addWidget(&text);
+    dialog.exec();
 }

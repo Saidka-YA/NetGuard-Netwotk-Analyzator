@@ -1,0 +1,38 @@
+{
+    "schema_version": 2,
+    "name": "Рабочая станция Linux",
+    "version": "1.0",
+    "rules": [
+        {
+            "id": "UDP-01",
+            "name": "Локальный DNS",
+            "expect": {"not": "local.udp.external.53"},
+            "priority": "high",
+            "recommendation": "Сверьте привязку UDP/53 с назначением компьютера и настройками локального резолвера."
+        },
+        {
+            "id": "TCP-01",
+            "name": "Печать только с этого компьютера",
+            "expect": {"not": "local.tcp.external.631"},
+            "recommendation": "Проверьте, разрешён ли общий доступ к службе печати."
+        },
+        {
+            "id": "IP-01",
+            "name": "Рабочая станция без маршрутизации",
+            "expect": {"not": "local.forwarding"},
+            "recommendation": "Уточните, требуется ли пересылка IPv4 для виртуальных машин, контейнеров или VPN."
+        },
+        {
+            "id": "TCP-02",
+            "name": "TCP SYN cookies",
+            "expect": "local.syncookies",
+            "recommendation": "Сверьте tcp_syncookies с требованиями к рабочей станции."
+        },
+        {
+            "id": "ICMP-01",
+            "name": "Защита от широковещательных запросов",
+            "expect": "local.ignore_broadcast",
+            "recommendation": "Сверьте значение icmp_echo_ignore_broadcasts с требованиями к рабочей станции."
+        }
+    ]
+}

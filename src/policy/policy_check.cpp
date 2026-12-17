@@ -157,6 +157,23 @@ Observation secureHttp(const QHostAddress& address)
         }
         return result;
     }
+    switch (socket.sessionProtocol())
+    {
+    case QSsl::TlsV1_3:
+        result.tlsVersion = "1.3";
+        break;
+    case QSsl::TlsV1_2:
+        result.tlsVersion = "1.2";
+        break;
+    default:
+        break;
+    }
+    const auto expiry = socket.peerCertificate().expiryDate().toUTC();
+    if (expiry.isValid())
+    {
+        result.certificateExpiry = expiry.toString(Qt::ISODate);
+        result.daysRemaining = int(QDateTime::currentDateTimeUtc().secsTo(expiry) / 86400);
+    }
     const QByteArray first = readHttp(socket, address).split('\n').value(0).trimmed();
     if (first.startsWith("HTTP/"))
     {

@@ -1,5 +1,7 @@
 #include "ui/audit_form.h"
 
+using namespace std;
+
 AuditForm::AuditForm(QWidget* window,
                      AuditEngine& engine,
                      const QStringList& arguments,
@@ -80,7 +82,7 @@ void AuditForm::addActions(QHBoxLayout* actions)
     connect(cidrInput_,
             &QLineEdit::textChanged,
             this,
-            [this] { startButton_->setEnabled(updateScopePreview() && !engine_.snapshot().running); });
+            [this] { refresh(engine_.snapshot().running); });
     connect(startButton_, &QPushButton::clicked, this, &AuditForm::startAudit);
     connect(stopButton_, &QPushButton::clicked, this, [this] { engine_.request_stop(); });
     updateScopePreview();

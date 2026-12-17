@@ -1,5 +1,7 @@
 #include "ui/snmp_query.h"
 
+using namespace std;
+
 static bool inAuditScope(const QString& address, const string& scope)
 {
     uint32_t network = 0;

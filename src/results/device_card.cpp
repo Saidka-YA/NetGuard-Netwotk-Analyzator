@@ -1,5 +1,7 @@
 #include "results/device_inventory.h"
 
+using namespace std;
+
 static void appendDeviceSources(QStringList& lines, const Device& device)
 {
     if (!device.mac.empty())

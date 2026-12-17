@@ -1,5 +1,7 @@
 #include "audit/audit_findings.h"
 
+using namespace std;
+
 static void appendPortFindings(const Device& d, vector<Finding>& findings)
 {
     for (const pair<const int, PortResult>& entry : d.ports)

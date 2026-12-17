@@ -1,18 +1,25 @@
 #include "results/device_inventory.h"
+#include <QSplitter>
+
+using namespace std;
 
 DeviceInventory::DeviceInventory(QWidget* parent, const AuditEngine& engine) : QWidget(parent)
 {
     devicesTable_ =
         TableFactory::create(this,
                              {"IP", "MAC", "Имя", "ARP", "TCP-ответ", "LLDP/CDP", "Открытые порты"},
-                             {180, 205, 145, 165, 130, 120, 215});
+                             {150, 178, 130, 145, 114, 110, 178});
     QVBoxLayout* layout = new QVBoxLayout(this);
     deviceCard_ = new QPlainTextEdit(this);
     deviceCard_->setReadOnly(true);
-    deviceCard_->setMaximumHeight(190);
+
     deviceCard_->setPlaceholderText("Выберите устройство, чтобы увидеть источники данных и находки.");
-    layout->addWidget(devicesTable_, 1);
-    layout->addWidget(deviceCard_);
+    auto* splitter = new QSplitter(Qt::Vertical);
+    splitter->addWidget(devicesTable_);
+    splitter->addWidget(deviceCard_);
+    splitter->setSizes({450, 135});
+    splitter->setCollapsible(0, false);
+    layout->addWidget(splitter);
     connect(devicesTable_,
             &QTableWidget::currentCellChanged,
             this,
@@ -58,12 +65,16 @@ void DeviceInventory::refreshDeviceTable(const AuditSnapshot& snapshot)
     for (int row = 0; row < int(snapshot.devices.size()); ++row)
     {
         const Device& device = snapshot.devices[size_t(row)];
-        cell(devicesTable_, row, 0, qs(device.ip));
-        cell(devicesTable_, row, 1, qs(device.mac));
-        cell(devicesTable_, row, 2, qs(device.name));
-        cell(devicesTable_, row, 3, arpSources(device));
-        cell(devicesTable_, row, 4, device.active_reply ? "Да" : "Нет");
-        cell(devicesTable_, row, 5, device.lldp_seen ? "LLDP" : device.cdp_seen ? "CDP" : "—");
-        cell(devicesTable_, row, 6, openPorts(device));
+        setTableRow(devicesTable_,
+                    row,
+                    {qs(device.ip),
+                     qs(device.mac),
+                     qs(device.name),
+                     arpSources(device),
+                     device.active_reply ? "Да" : "Нет",
+                     device.lldp_seen  ? "LLDP"
+                     : device.cdp_seen ? "CDP"
+                                       : "—",
+                     openPorts(device)});
     }
 }

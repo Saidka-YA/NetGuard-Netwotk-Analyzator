@@ -1,5 +1,7 @@
 #include "ui/table_factory.h"
 
+using namespace std;
+
 QTableWidget* TableFactory::create(QWidget* parent,
                                    const QStringList& headers,
                                    initializer_list<int> widths,
