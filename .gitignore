@@ -1,0 +1,75 @@
+# Make, Qt and native build outputs
+/build/
+/build-*/
+/cmake-build-*/
+/bin/
+/modules/
+*.o
+*.obj
+*.d
+*.a
+*.so
+*.so.*
+*.gch
+*.gcno
+*.gcda
+*.gcov
+*.profraw
+*.profdata
+.qmake.stash
+moc_*.cpp
+qrc_*.cpp
+ui_*.h
+
+# Local packaging and release artifacts
+/AppDir/
+/*.AppDir/
+/squashfs-root/
+/dist/
+*.[Aa]pp[Ii]mage
+*.[Aa]pp[Ii]mage.zsync
+*.deb
+*.rpm
+
+# Private audit results, local policy copies and packet captures.
+# Keep versioned examples under data/ and test fixtures under tests/.
+/*.json
+/reports/
+/captures/
+/exports/
+/local/
+*.pcap
+*.pcapng
+*.cap
+*.pcap.gz
+*.pcapng.gz
+
+# Local configuration, credentials and keys
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+snmp.conf
+
+# Development tools and temporary files
+.uuid
+.cache/
+.idea/
+.vscode/
+*.user
+*.user.*
+compile_commands.json
+__pycache__/
+*.py[cod]
+.venv/
+*.log
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+/core
+/core.[0-9]*
